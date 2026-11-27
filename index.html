@@ -2,8 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Metrônomo de Bateria</title>
 <meta name="description" content="Metrônomo comum de 50 a 400 BPM e treino de bateria com alternância de mãos, de 1 a 20 batidas por mão.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -348,6 +348,36 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .po-cursor{position:absolute;top:0;bottom:0;left:0;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--pl-orange-light);box-shadow:0 0 10px #fb923c99;pointer-events:none;display:none}
 .po-pistas.rodando .po-cursor{display:block}
 @media(max-height:660px){.pr-stats b{font-size:.95rem}.pr-stats{margin-top:4px}}
+/* modo palco: a 1ª tela fica igual; tempo praticado e histórico aparecem só ao rolar */
+#palco{display:block;overscroll-behavior:contain}
+.p-tela{display:flex;flex-direction:column;justify-content:space-between;gap:inherit;min-height:100%}
+.p-tela .pfaixa{flex-basis:0}
+.pm{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:1080px;margin:32px auto 0;padding-bottom:4px}
+.pm-card{background:var(--pl-surface);border:1px solid var(--pl-line);border-radius:10px;padding:16px;min-width:0}
+.pm-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pm-rot{font-size:.68rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--pl-muted)}
+.pm .rec{color:var(--pl-dot-on)}
+.pm-num{font-size:clamp(2.6rem,9vw,3.8rem);font-weight:800;letter-spacing:-.065em;line-height:1.1;margin-top:8px;font-variant-numeric:tabular-nums}
+.pm ol{list-style:none;margin-top:10px}
+#pp-tempo-dias li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--pl-line);font-size:.9rem;color:var(--pl-muted);font-variant-numeric:tabular-nums}
+#pp-tempo-dias li b{color:var(--pl-text);font-weight:700}
+#pp-h-list li{display:grid;grid-template-columns:28px 1fr auto auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--pl-line)}
+#pp-h-list em{font-style:normal;font-weight:800;font-size:.72rem;color:var(--pl-dot-on)}
+#pp-h-list b{font-size:1.35rem;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+#pp-h-list b small{font-size:.68rem;letter-spacing:.08em;color:var(--pl-muted);margin-left:4px}
+#pp-h-list time{font-size:.82rem;color:var(--pl-muted);font-variant-numeric:tabular-nums}
+#pp-h-list li:first-child b{color:var(--pl-dot-on)}
+#pp-h-list .use{font-size:.78rem;font-weight:700;color:var(--pl-btn-text);border:1px solid var(--pl-btn-border);border-radius:999px;padding:7px 14px;background:var(--pl-btn-bg)}
+#pp-h-list .use:hover,.pm-limpar:hover{background:var(--pl-hover)}
+#pp-h-list .h-vazio{color:var(--pl-muted)}
+.pm-limpar{font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--pl-foot-text);border:1px solid var(--pl-foot-border);border-radius:999px;padding:7px 16px}
+.pm .p-foot{grid-column:1/-1;margin-top:4px}
+@media(max-width:560px){#pp-h-list li{grid-template-columns:28px 1fr auto}#pp-h-list time{grid-column:2;grid-row:2;font-size:.78rem}#pp-h-list .use{grid-column:3;grid-row:1/3}}
+@media(min-width:821px){.pm{grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:start}}
+/* BPM digitável: o número é o próprio campo, sem mudar o layout */
+.bpm-edit{cursor:text;border-radius:8px;caret-color:var(--accent);-webkit-tap-highlight-color:transparent}
+.bpm-edit:focus{display:inline-block;min-width:3ch;text-align:center;outline:3px solid var(--accent-light);outline-offset:0}
+.bpm-edit::selection{background:#ff510055}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -682,7 +712,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     <h2 class="title" id="t3">Marque o tempo, escolha o compasso e deixe o andamento mudar sozinho</h2>
     <p class="lead">O metrônomo dá um clique a cada tempo do compasso. Ajuste o andamento, defina quantos tempos tem o compasso e, se quiser, programe o BPM para subir ou descer sozinho.</p>
     <div class="steps">
-      <div class="s"><em>01</em><h3>Andamento</h3><p>Use o deslizador ou os botões − e + para escolher de 50 a 400 BPM. No Tap tempo, toque no ritmo desejado e o metrônomo calcula o BPM.</p></div>
+      <div class="s"><em>01</em><h3>Andamento</h3><p>Use o deslizador, os botões − e + ou toque no número e digite o BPM, de 50 a 400. No Tap tempo, toque no ritmo desejado e o metrônomo calcula o BPM.</p></div>
       <div class="s"><em>02</em><h3>Compasso e subdivisão</h3><p>Em "Tempos por compasso", escolha de 1 a 8 e ligue o acento no 1. Em "Subdivisão", escolha colcheias, tercinas ou outras: cliques mais fracos e pontinhos marcam o que acontece entre os tempos.</p></div>
       <div class="s"><em>03</em><h3>Mudança de tempo</h3><p>Em Aumentar ou Diminuir, defina quantos BPM mudar, a cada quantos compassos e até qual BPM. O metrônomo muda sozinho e para no limite. Em Off, o andamento fica fixo.</p></div>
     </div>
@@ -707,6 +737,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </section>
 
 <div class="palco" id="palco" hidden role="dialog" aria-label="Modo palco">
+  <div class="p-tela">
   <div class="p-top"><span id="pp-info">Metrônomo palco · 4 tempos</span><div class="p-acts"><button type="button" class="p-tema" id="pp-tema" aria-label="Alternar entre modo claro e escuro" title="Modo claro / escuro"><svg class="sol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="lua" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button><button type="button" class="p-sair" id="pp-sair">Sair</button></div></div>
   <div class="seg p-ret" role="group" aria-label="Retorno do metrônomo palco">
     <button type="button" id="pp-r-av" aria-pressed="true">Som e visual</button>
@@ -751,6 +782,19 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     </div>
   </div>
   <div class="p-foot"><button type="button" id="pp-config">Metrônomo palco</button></div>
+  </div><!--/p-tela-->
+  <div class="pm">
+    <section class="pm-card" aria-label="Tempo praticado">
+      <div class="pm-head"><span class="pm-rot">Tempo praticado hoje</span><span class="rec" id="pp-rec" hidden>● contando</span></div>
+      <div class="pm-num" id="pp-tempo-hoje">0 min</div>
+      <ol id="pp-tempo-dias" aria-label="Tempo praticado nos dias anteriores"></ol>
+    </section>
+    <section class="pm-card" aria-label="Histórico de BPM">
+      <div class="pm-head"><span class="pm-rot">Histórico de BPM · últimos 10</span><button type="button" class="pm-limpar" id="pp-h-clear">Limpar</button></div>
+      <ol id="pp-h-list" aria-live="polite"></ol>
+    </section>
+    <div class="p-foot"><button type="button" id="pp-topo">↑ Voltar ao palco</button></div>
+  </div>
 </div>
 
 <div class="palco" id="prec" hidden role="dialog" aria-label="Teste de precisão" style="--fw:10px">
@@ -972,7 +1016,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') travarTela(); });
 
   /* atualização automática: se o navegador guardou uma versão antiga, recarrega a nova */
-  const VERSAO = '2026-11-07-22';
+  const VERSAO = '2026-11-27-01';
   try {
     fetch(location.pathname + '?c=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
       const m = t.match(/const VERSAO = '([^']+)'/);
@@ -1009,7 +1053,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   let cHt;
   function setC(v) {
     cBpm = Math.max(50, Math.min(400, Math.round(v)));
-    $('c-bpm').textContent = cBpm; $('c-range').value = cBpm;
+    mostrarBpm('c-bpm', cBpm); $('c-range').value = cBpm;
     if (comum.running) { clearTimeout(cHt); cHt = setTimeout(() => registrar(cBpm, 'c'), 1500); }
   }
   const comum = Engine(() => cBpm, t => {
@@ -1175,9 +1219,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     });
     pBeat = 0; $('pp-info').textContent = 'Metrônomo palco · ' + pSig.value; pintarAc(); montarSubs(pFaixas, +$('p-sub').value);
   }
+  let pHt;
   function setP(v) {
     pBpm = Math.max(50, Math.min(400, Math.round(v)));
-    $('p-bpm').textContent = $('pp-bpm').textContent = pBpm; $('p-range').value = $('pp-range').value = pBpm; salvarP();
+    mostrarBpm('p-bpm', pBpm); mostrarBpm('pp-bpm', pBpm); $('p-range').value = $('pp-range').value = pBpm; salvarP();
+    if (palco.running) { clearTimeout(pHt); pHt = setTimeout(() => registrar(pBpm, 'c'), 1500); }
   }
   function setRetP(k) {
     pRet = k;
@@ -1248,9 +1294,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     ['p-play', 'pp-play'].forEach(id => { const b = $(id); b.dataset.on = on; b.textContent = on ? 'Parar' : 'Iniciar'; });
     if (!on) { limparSubs(pFaixas); pFaixas.forEach(f => [...f.children].forEach(d => d.classList.remove('on', 'um'))); pPal.classList.remove('f1', 'f'); }
   }
-  function alternarP() { if (palco.running) { palco.stop(); setPlayP(false); } else { pBeat = 0; pMt.bars = 0; pMt.dir = 1; if (pMt.modo === 'ping') setP(lim(pMt.ini)); palco.start(); setPlayP(true); } }
+  function alternarP() { if (palco.running) { palco.stop(); setPlayP(false); } else { pBeat = 0; pMt.bars = 0; pMt.dir = 1; if (pMt.modo === 'ping') setP(lim(pMt.ini)); palco.start(); setPlayP(true); registrar(pBpm, 'c'); } }
   function abrirPalco() {
-    pPal.hidden = false; document.body.style.overflow = 'hidden';
+    pPal.hidden = false; pPal.scrollTop = 0; document.body.style.overflow = 'hidden';
     try { const r = pPal.requestFullscreen && pPal.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
   }
   function fecharPalco() {
@@ -1304,11 +1350,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   pPal.style.setProperty('--fw', $('p-bri').value);
   buildP(); setP(pBpm);
 
-  /* ---------- tempo estudado por dia (t = treino de bateria, c = metrônomo) ---------- */
+  /* ---------- tempo estudado por dia (t = treino de bateria, c = metrônomo e modo palco, p = tela do palco) ---------- */
   const MOD = {
     t: { tk: 'metro-tempo', hk: 'metro-hist', hoje: 'tempo-hoje', dias: 'tempo-dias', rec: 'rec', list: 'h-list', clear: 'h-clear' },
     c: { tk: 'metro-tempo-comum', hk: 'metro-hist-comum', hoje: 'c-tempo-hoje', dias: 'c-tempo-dias', rec: 'c-rec', list: 'c-h-list', clear: 'c-h-clear' }
   };
+  /* "p" é a cópia no modo palco: mesmas chaves do metrônomo, outros elementos na tela */
+  MOD.p = { tk: MOD.c.tk, hk: MOD.c.hk, hoje: 'pp-tempo-hoje', dias: 'pp-tempo-dias', rec: 'pp-rec', list: 'pp-h-list', clear: 'pp-h-clear' };
+  const telas = m => m === 't' ? ['t'] : ['c', 'p'];
   const hojeKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   function lerTempo(m = 't') { try { return JSON.parse(localStorage.getItem(MOD[m].tk)) || {}; } catch (e) { return {}; } }
   function fmtTempo(seg) {
@@ -1316,7 +1365,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     if (h > 0) return h + ' h ' + String(m % 60).padStart(2, '0') + ' min';
     return m < 1 ? (seg > 0 ? 'menos de 1 min' : '0 min') : m + ' min';
   }
-  function pintarTempo(m = 't') {
+  function pintarTempo(m = 't') { telas(m).forEach(pintarTempoEm); }
+  function pintarTempoEm(m) {
     const t = lerTempo(m), M = MOD[m];
     $(M.hoje).textContent = fmtTempo(t[hojeKey()] || 0);
     const ul = $(M.dias); ul.innerHTML = '';
@@ -1330,8 +1380,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   setInterval(() => {
     const agora = Date.now();
     ['t', 'c'].forEach(m => {
-      const ativo = (m === 'c' ? comum : treino).running;
-      $(MOD[m].rec).hidden = !ativo;
+      const ativo = m === 'c' ? comum.running || palco.running : treino.running;
+      telas(m).forEach(x => { $(MOD[x].rec).hidden = !ativo; });
       if (!ativo) return;
       const t = lerTempo(m), k = hojeKey();
       t[k] = (t[k] || 0) + Math.min(3, (agora - ultimo) / 1000);
@@ -1352,14 +1402,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     const d = new Date(ts), p = n => String(n).padStart(2, '0');
     return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' · ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
-  function pintarHist(m = 't') {
+  function pintarHist(m = 't') { telas(m).forEach(pintarHistEm); }
+  function pintarHistEm(m) {
     const l = lerHist(m), ul = $(MOD[m].list); ul.innerHTML = '';
-    if (!l.length) { ul.innerHTML = '<li class="h-vazio" style="display:block">' + (m === 'c' ? 'Nenhum BPM registrado ainda.' : 'Nenhum treino registrado ainda.') + '</li>'; return; }
+    if (!l.length) { ul.innerHTML = '<li class="h-vazio" style="display:block">' + (m === 't' ? 'Nenhum treino registrado ainda.' : 'Nenhum BPM registrado ainda.') + '</li>'; return; }
     l.forEach((h, i) => {
       const li = document.createElement('li');
       li.innerHTML = '<em>' + String(i + 1).padStart(2, '0') + '</em><b>' + h.bpm + '<small>BPM</small></b><time datetime="' + new Date(h.ts).toISOString() + '">' + fmt(h.ts) + '</time><button class="use" type="button">Usar</button>';
       li.querySelector('.use').onclick = () => {
         if (m === 'c') { setC(h.bpm); return; }
+        if (m === 'p') { setP(h.bpm); pPal.scrollTo({ top: 0, behavior: 'smooth' }); return; }
         if (treino.running) return; $('t-start').value = h.bpm; reset(); $('t-msg').textContent = 'BPM inicial ajustado para ' + h.bpm + '.';
       };
       ul.appendChild(li);
@@ -1371,7 +1423,44 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     gravarHist(l.slice(0, 10), m); pintarHist(m);
   }
   $('h-clear').onclick = () => { gravarHist([]); pintarHist(); };
-  $('c-h-clear').onclick = () => { gravarHist([], 'c'); pintarHist('c'); };
+  $('c-h-clear').onclick = $('pp-h-clear').onclick = () => { gravarHist([], 'c'); pintarHist('c'); };
+  $('pp-topo').onclick = () => pPal.scrollTo({ top: 0, behavior: 'smooth' });
+
+  /* ---------- digitar o BPM direto no número (metrônomo, aba modo palco e tela do palco) ---------- */
+  /* não sobrescreve o número enquanto ele está sendo digitado */
+  function mostrarBpm(id, v) { const el = $(id); if (el !== document.activeElement) el.textContent = v; }
+  function bpmDigitavel(id, ler, gravar) {
+    const el = $(id);
+    let digitou = false, rolagem = 0;
+    el.classList.add('bpm-edit');
+    Object.entries({ contenteditable: 'true', inputmode: 'numeric', enterkeyhint: 'done', spellcheck: 'false', role: 'textbox', 'aria-label': 'BPM: toque no número para digitar', title: 'Toque para digitar o BPM' }).forEach(([k, v]) => el.setAttribute(k, v));
+    const selecionar = () => { if (document.activeElement === el) getSelection().selectAllChildren(el); };
+    el.addEventListener('focus', () => { digitou = false; rolagem = pPal.scrollTop; setTimeout(selecionar, 0); });
+    el.addEventListener('mouseup', e => { if (!digitou) { e.preventDefault(); selecionar(); } });
+    el.addEventListener('input', () => {
+      digitou = true;
+      const t = el.textContent.replace(/\D/g, '').slice(0, 3);
+      if (el.textContent !== t || el.children.length) { el.textContent = t; getSelection().selectAllChildren(el); getSelection().collapseToEnd(); }
+    });
+    el.addEventListener('beforeinput', e => { if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') { e.preventDefault(); el.blur(); } });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
+      else if (e.key === 'Escape') { digitou = false; el.blur(); }
+      else if (e.key === ' ') e.preventDefault();
+    });
+    /* aplica ao confirmar ou ao tocar fora; vazio mantém o valor atual; limites de 50 a 400 */
+    el.addEventListener('blur', () => {
+      const v = el.textContent.replace(/\D/g, '');
+      if (digitou && v) gravar(+v);
+      el.textContent = ler(); digitou = false; getSelection().removeAllRanges();
+      if (id === 'pp-bpm') { const y = rolagem; setTimeout(() => { pPal.scrollTop = y; }, 250); }
+    });
+  }
+  bpmDigitavel('c-bpm', () => cBpm, setC);
+  bpmDigitavel('p-bpm', () => pBpm, setP);
+  bpmDigitavel('pp-bpm', () => pBpm, setP);
+  /* tocar em outro controle confirma o número digitado antes de o controle agir */
+  document.addEventListener('pointerdown', e => { const a = document.activeElement; if (a && a.classList.contains('bpm-edit') && e.target !== a) a.blur(); }, true);
 
   let ft;
   function flash(m) { const f = $('t-flash'); f.textContent = m; f.classList.add('on'); clearTimeout(ft); ft = setTimeout(() => f.classList.remove('on'), 3500); }
@@ -1639,7 +1728,7 @@ registerProcessor('onset-proc', OnsetProc);`;
 
   /* espaço inicia/pausa o modo aberto */
   document.addEventListener('keydown', e => {
-    if (e.code !== 'Space' || /INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) return;
+    if (e.code !== 'Space' || e.target.isContentEditable || /INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) return;
     e.preventDefault();
     const alvo = !PR.hidden ? $('pr-play') : !POL.hidden ? $('po-play') : !pPal.hidden ? $('pp-play') : $('p-com').classList.contains('on') ? $('c-play') : $('p-pal').classList.contains('on') ? $('p-play') : (!$('p-tre').hidden ? $('t-play') : null);
     if (alvo) alvo.click();
