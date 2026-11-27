@@ -868,6 +868,31 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   let ctx = null;
   const ac = () => ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)());
 
+  /* ---------- som no celular ---------- */
+  /* o iPhone cala o Web Audio quando está no silencioso; a sessão "playback" faz o clique sair como música */
+  const EH_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let silencio = null, micAtivo = false;
+  function sessaoAudio(tipo) { try { if (navigator.audioSession) navigator.audioSession.type = tipo; } catch (e) {} }
+  /* iPhone antigo (sem audioSession): um áudio mudo em repetição tem o mesmo efeito */
+  function wavMudo() {
+    const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), txt = (o, t) => [...t].forEach((c, i) => { b[o + i] = c.charCodeAt(0); });
+    txt(0, 'RIFF'); v.setUint32(4, 36 + n, true); txt(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); txt(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
+    return 'data:audio/wav;base64,' + btoa(String.fromCharCode(...b));
+  }
+  /* chamar sempre a partir de um toque ou clique do usuário */
+  function ligarSom() {
+    if (!micAtivo) sessaoAudio('playback');
+    if (EH_IOS && !navigator.audioSession) {
+      try { if (!silencio) { silencio = new Audio(wavMudo()); silencio.loop = true; silencio.setAttribute('playsinline', ''); } const q = silencio.play(); if (q) q.catch(() => {}); } catch (e) {}
+    }
+    const c = ac();
+    if (c.state === 'running') return;
+    try { c.resume().catch(() => {}); const f = c.createBufferSource(); f.buffer = c.createBuffer(1, 1, c.sampleRate); f.connect(c.destination); f.start(0); } catch (e) {}
+  }
+  /* depois de uma ligação ou de trocar de aplicativo, o próximo toque religa o som */
+  ['touchend', 'click'].forEach(ev => document.addEventListener(ev, () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }, true));
+
   /* ---------- subdivisão: cliques extras entre os tempos + pontinhos no visual ---------- */
   const SUBV = { b: .3, m: .5, a: .8 };
   let subVol = .5;
@@ -978,9 +1003,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     src.connect(g).connect(c.destination); src.start(time); vozAtual = src;
   }
   try { const sv = localStorage.getItem('metro-som'); if (sv && SONS[sv]) snd.value = sv; const vv = localStorage.getItem('metro-vol'); if (vv) { $('vol').value = vv; volume = vv / 100; } } catch (e) {}
-  snd.onchange = () => { try { localStorage.setItem('metro-som', snd.value); } catch (e) {} ac().resume(); click(ac().currentTime + .02, true); click(ac().currentTime + .4, false, .8); };
+  snd.onchange = () => { try { localStorage.setItem('metro-som', snd.value); } catch (e) {} ligarSom(); click(ac().currentTime + .02, true); click(ac().currentTime + .4, false, .8); };
   $('vol').oninput = e => { volume = e.target.value / 100; try { localStorage.setItem('metro-vol', e.target.value); } catch (er) {} };
-  $('snd-test').onclick = () => { ac().resume(); const t = ac().currentTime + .02; click(t, true); click(t + .35, false, .8); click(t + .7, false, .8); };
+  $('snd-test').onclick = () => { ligarSom(); const t = ac().currentTime + .02; click(t, true); click(t + .35, false, .8); click(t + .7, false, .8); };
 
   /* motor de tempo: agenda com antecedência e dispara efeito visual na hora certa */
   function Engine(getBpm, onBeat) {
@@ -1001,7 +1026,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       requestAnimationFrame(draw);
     }
     return {
-      start() { ac().resume(); running = true; setTimeout(travarTela, 0); q.length = 0; next = ac().currentTime + 0.08; schedule(); timer = setInterval(schedule, 25); requestAnimationFrame(draw); },
+      start() { ligarSom(); running = true; setTimeout(travarTela, 0); q.length = 0; next = ac().currentTime + 0.08; schedule(); timer = setInterval(schedule, 25); requestAnimationFrame(draw); },
       stop() { running = false; clearInterval(timer); q.length = 0; setTimeout(soltarTela, 0); },
       get running() { return running; }
     };
@@ -1012,15 +1037,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   async function travarTela() {
     try { if ('wakeLock' in navigator && !wake && (comum.running || treino.running || palco.running || prec.running || poli.running)) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {}
   }
-  function soltarTela() { try { if (wake && !comum.running && !treino.running && !palco.running && !prec.running && !poli.running) { wake.release(); wake = null; } } catch (e) {} }
+  function soltarTela() { try { if (silencio && !comum.running && !treino.running && !palco.running && !prec.running && !poli.running) silencio.pause(); if (wake && !comum.running && !treino.running && !palco.running && !prec.running && !poli.running) { wake.release(); wake = null; } } catch (e) {} }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') travarTela(); });
 
   /* atualização automática: se o navegador guardou uma versão antiga, recarrega a nova */
-  const VERSAO = '2026-11-27-01';
+  const VERSAO = '2026-11-27-02';
   try {
     fetch(location.pathname + '?c=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
       const m = t.match(/const VERSAO = '([^']+)'/);
-      if (m && m[1] !== VERSAO && !/[?&]v=/.test(location.search)) location.replace(location.pathname + '?v=' + m[1]);
+      if (m && m[1] !== VERSAO && !location.search.includes('v=' + m[1])) location.replace(location.pathname + '?v=' + m[1]);
     }).catch(() => {});
   } catch (e) {}
 
@@ -1468,7 +1493,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   $('t-play').onclick = () => {
     if (treino.running) { treino.stop(); setPlayT(false); $('t-msg').textContent = 'Pausado. Retoma de onde parou.'; return; }
     if (st.done || (st.n === +minN.value && st.idx === 1 && st.side === 'D')) reset();
-    registrar(st.bpm); setPlayT(true); carregarVoz().then(() => { if (!treino.running && $('t-play').dataset.on === 'true') treino.start(); });
+    ligarSom(); registrar(st.bpm); setPlayT(true); carregarVoz().then(() => { if (!treino.running && $('t-play').dataset.on === 'true') treino.start(); });
   };
   $('t-reset').onclick = () => { treino.stop(); setPlayT(false); reset(); $('t-msg').textContent = 'Escolha o BPM inicial e comece.'; };
   ['t-start', 't-max'].forEach(id => $(id).addEventListener('input', () => { if (!treino.running) reset(); }));
@@ -1588,7 +1613,9 @@ registerProcessor('onset-proc', OnsetProc);`;
     if (pr.node) return;
     const c = ac();
     if (!navigator.mediaDevices || !c.audioWorklet) throw new Error('suporte');
-    pr.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    micAtivo = true; sessaoAudio('play-and-record');
+    try { pr.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    catch (e) { micAtivo = false; sessaoAudio('playback'); throw e; }
     if (!pr.mod) { await c.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET_SRC], { type: 'application/javascript' }))); pr.mod = true; }
     pr.src = c.createMediaStreamSource(pr.stream);
     pr.node = new AudioWorkletNode(c, 'onset-proc');
@@ -1604,6 +1631,7 @@ registerProcessor('onset-proc', OnsetProc);`;
   function soltarMic() {
     try { if (pr.stream) pr.stream.getTracks().forEach(t => t.stop()); if (pr.src) pr.src.disconnect(); if (pr.node) { pr.node.disconnect(); pr.node.port.onmessage = null; } } catch (e) {}
     pr.stream = pr.src = pr.node = null; $('pr-nivel').style.width = '0';
+    if (micAtivo) { micAtivo = false; sessaoAudio('playback'); }
   }
   const prec = Engine(() => pr.bpm, t => {
     const i = pr.beat % 4; if (pr.beat === 0) pr.t0 = t; pr.beat++;
@@ -1613,7 +1641,7 @@ registerProcessor('onset-proc', OnsetProc);`;
   });
   function setPlayPr(on) { const b = $('pr-play'); b.dataset.on = on; b.textContent = on ? 'Parar' : 'Iniciar'; }
   async function iniciarPrec() {
-    try { await ac().resume(); await garantirMic(); }
+    try { ligarSom(); await ac().resume(); await garantirMic(); }
     catch (e) { msgPr(e && e.name === 'NotAllowedError' ? 'PERMITA O MICROFONE' : 'MICROFONE INDISPONÍVEL'); return; }
     pr.hits = []; pr.beat = 0; atualizarPr(); msgPr('OUVINDO SUAS BATIDAS…'); prec.start(); setPlayPr(true);
   }
@@ -1628,7 +1656,7 @@ registerProcessor('onset-proc', OnsetProc);`;
   async function calibrarPr() {
     if (prec.running) pararPrec();
     msgPr('CALIBRANDO… SEM FONE');
-    try { await ac().resume(); await garantirMic(); } catch (e) { msgPr('PERMITA O MICROFONE'); return; }
+    try { ligarSom(); await ac().resume(); await garantirMic(); } catch (e) { msgPr('PERMITA O MICROFONE'); return; }
     enviarSens('a');
     const c = ac(), base = c.currentTime + .6, tempos = []; pr.calOn = [];
     for (let k = 0; k < 8; k++) { const t = base + k * .6; tempos.push(t); bipCal(t); }
@@ -1704,7 +1732,7 @@ registerProcessor('onset-proc', OnsetProc);`;
   }
   function setPlayPo(on) { const b = $('po-play'); b.dataset.on = on; b.textContent = on ? 'Parar' : 'Iniciar'; }
   async function iniciarPo() {
-    await ac().resume();
+    ligarSom(); await ac().resume();
     po.t0 = ac().currentTime + .1; po.aN = po.bN = 0; po.running = true; setTimeout(travarTela, 0);
     agendarPo(); po.timer = setInterval(agendarPo, 25); $('po-pistas').classList.add('rodando'); setPlayPo(true); po.raf = requestAnimationFrame(quadroPo);
   }
